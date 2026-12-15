@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema Académico - Flask</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+  <header class="bg-blue-900 text-white shadow">
+    <div class="max-w-5xl mx-auto px-4 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div>
+        <h1 class="text-xl font-bold">Sistema Académico de Notas</h1>
+        <p class="text-blue-200 text-sm">Evaluación de promedio, asistencia y recuperación (Flask + Gunicorn)</p>
+      </div>
+      <span class="bg-blue-800 border border-blue-700 px-3 py-1.5 rounded-lg text-sm font-semibold">
+        Siguiente estudiante: #{{ totalEstudiantes + 1 }}
+      </span>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-6 space-y-6">
+    {% if error %}
+    <div class="bg-rose-50 border border-rose-300 text-rose-800 px-4 py-3 rounded-xl text-sm font-medium">
+      {{ error }}
+    </div>
+    {% endif %}
+
+    {% if pendiente %}
+    <section class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-5 shadow-sm">
+      <h2 class="text-base font-bold text-amber-900">
+        {{ pendiente.nombre }}: Debe dar la prueba de recuperación
+      </h2>
+      <p class="text-sm text-amber-800 mt-1">
+        Promedio actual: <strong>{{ pendiente.promedio }}</strong> (entre 5 y 6.99 con asistencia {{ pendiente.asistencia }}%).
+      </p>
+      <form action="{{ url_for('procesar_recuperacion') }}" method="POST" class="mt-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
+        <div class="flex-1">
+          <label for="nota_recup" class="block text-sm font-semibold text-amber-900 mb-1">
+            Nota de recuperación (0 a 10)
+          </label>
+          <input
+            type="number"
+            step="0.01"
+            min="0"
+            max="10"
+            id="nota_recup"
+            name="nota_recup"
+            required
+            placeholder="Ej. 8.0"
+            class="w-full rounded-xl border border-amber-300 bg-white px-3.5 py-2 text-sm"
+          />
+        </div>
+        <button
+          type="submit"
+          class="bg-amber-600 hover:bg-amber-700 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition cursor-pointer"
+        >
+          Guardar recuperación
+        </button>
+      </form>
+    </section>
+    {% endif %}
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Formulario -->
+      <section class="lg:col-span-7 bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+        <h2 class="text-lg font-bold text-slate-900 mb-4">Registrar Estudiante</h2>
+
+        <form action="{{ url_for('agregar_estudiante') }}" method="POST" class="space-y-4">
+          <div>
+            <label for="nombre" class="block text-sm font-semibold text-slate-700 mb-1">
+              Nombre del estudiante
+            </label>
+            <input
+              type="text"
+              id="nombre"
+              name="nombre"
+              required
+              placeholder="Ej. Ana Gómez"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+            />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="nota_medio" class="block text-sm font-semibold text-slate-700 mb-1">
+                Medio ciclo (0-10)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                max="10"
+                id="nota_medio"
+                name="nota_medio"
+                required
+                placeholder="0.0"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+              />
+            </div>
+
+            <div>
+              <label for="nota_fin" class="block text-sm font-semibold text-slate-700 mb-1">
+                Fin de ciclo (0-10)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                max="10"
+                id="nota_fin"
+                name="nota_fin"
+                required
+                placeholder="0.0"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+              />
+            </div>
+
+            <div>
+              <label for="asistencia" class="block text-sm font-semibold text-slate-700 mb-1">
+                Asistencia (0-100%)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                max="100"
+                id="asistencia"
+                name="asistencia"
+                required
+                placeholder="100"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+              />
+            </div>
+          </div>
+
+          <div class="pt-2 flex flex-wrap gap-3">
+            <button
+              type="submit"
+              class="bg-blue-700 hover:bg-blue-800 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition cursor-pointer"
+            >
+              Agregar otro estudiante
+            </button>
+            <button
+              type="reset"
+              class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-4 py-2.5 rounded-xl text-sm transition cursor-pointer"
+            >
+              Limpiar campos
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Resumen Final -->
+      <section class="lg:col-span-5 bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 mb-4">Resumen Final</h2>
+          <div class="grid grid-cols-3 gap-3 text-center">
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+              <div class="text-2xl font-extrabold text-slate-800">{{ totalEstudiantes }}</div>
+              <div class="text-xs text-slate-500 mt-1">Total ingresados</div>
+            </div>
+            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+              <div class="text-2xl font-extrabold text-emerald-700">{{ aprobados }}</div>
+              <div class="text-xs text-emerald-700 mt-1">Aprobaron</div>
+            </div>
+            <div class="bg-rose-50 border border-rose-200 rounded-xl p-3">
+              <div class="text-2xl font-extrabold text-rose-700">{{ reprobados }}</div>
+              <div class="text-xs text-rose-700 mt-1">Reprobaron</div>
+            </div>
+          </div>
+        </div>
+
+        <form action="{{ url_for('reiniciar') }}" method="POST" class="mt-5 pt-3 border-t border-slate-100 text-right">
+          <button
+            type="submit"
+            class="text-xs font-semibold text-rose-700 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 px-3.5 py-2 rounded-xl transition cursor-pointer"
+          >
+            Reiniciar registro (Nuevo ciclo)
+          </button>
+        </form>
+      </section>
+    </div>
+
+    <!-- Tabla de Resultados -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="p-5 border-b border-slate-100">
+        <h2 class="text-lg font-bold text-slate-900">Resultados de Estudiantes</h2>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+              <th class="py-3 px-4">#</th>
+              <th class="py-3 px-4">Nombre</th>
+              <th class="py-3 px-4">Medio ciclo</th>
+              <th class="py-3 px-4">Fin ciclo</th>
+              <th class="py-3 px-4">Promedio</th>
+              <th class="py-3 px-4">Asistencia</th>
+              <th class="py-3 px-4">Recuperación</th>
+              <th class="py-3 px-4">Nota final</th>
+              <th class="py-3 px-4">Estado</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for est in estudiantes %}
+            <tr class="hover:bg-slate-50">
+              <td class="py-3 px-4 font-semibold text-slate-500">{{ loop.index }}</td>
+              <td class="py-3 px-4 font-semibold text-slate-900">{{ est.nombre }}</td>
+              <td class="py-3 px-4">{{ est.nota_medio }}</td>
+              <td class="py-3 px-4">{{ est.nota_fin }}</td>
+              <td class="py-3 px-4 font-semibold">{{ est.promedio }}</td>
+              <td class="py-3 px-4">{{ est.asistencia }}%</td>
+              <td class="py-3 px-4">{{ est.nota_recup if est.nota_recup is not none else "—" }}</td>
+              <td class="py-3 px-4 font-semibold">{{ est.nota_final }}</td>
+              <td class="py-3 px-4">
+                {% if est.aprobo %}
+                <span class="inline-block bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-full">
+                  {{ est.estado }}
+                </span>
+                {% else %}
+                <span class="inline-block bg-rose-100 text-rose-800 text-xs font-bold px-2.5 py-1 rounded-full">
+                  {{ est.estado }}
+                </span>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="9" class="py-8 px-4 text-center text-slate-400">
+                Aún no hay estudiantes registrados.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
